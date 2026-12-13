@@ -147,10 +147,11 @@ function createQuestionCard(question) {
   hint.className = 'hint-btn';
   hint.type = 'button';
   hint.dataset.questionId = question.id;
-  hint.setAttribute('aria-label', 'Показать правильный ответ и объяснение');
-  hint.setAttribute('aria-pressed', String(Boolean(state.hints[question.id])));
+  const hintVisible = Boolean(state.hints[question.id]);
+  hint.setAttribute('aria-label', hintVisible ? 'Скрыть правильный ответ и объяснение' : 'Показать правильный ответ и объяснение');
+  hint.setAttribute('aria-pressed', String(hintVisible));
   hint.innerHTML = `${icon('bulb')}<span>Подсказка</span>`;
-  if (state.hints[question.id]) hint.classList.add('active');
+  if (hintVisible) hint.classList.add('active');
 
   header.append(number, hint);
 
@@ -192,9 +193,8 @@ function createQuestionCard(question) {
   const explanation = document.createElement('div');
   explanation.className = 'explanation';
   explanation.setAttribute('aria-live', 'polite');
-  if (state.hints[question.id]) showAnswer(question, card, shuffled, explanation);
-
   card.append(header, title, options, explanation);
+  if (hintVisible) setHintUI(question, card, true);
   return card;
 }
 
@@ -246,16 +246,36 @@ function selectPart(number) {
   renderQuestions();
 }
 
+function setHintUI(question, card, visible) {
+  const button = $('.hint-btn', card);
+  const explanation = $('.explanation', card);
+  button.classList.toggle('active', visible);
+  button.setAttribute('aria-pressed', String(visible));
+  button.setAttribute('aria-label', visible ? 'Скрыть правильный ответ и объяснение' : 'Показать правильный ответ и объяснение');
+
+  if (visible) {
+    const variants = $$( '.option-text', card).map(node => node.textContent);
+    showAnswer(question, card, variants, explanation);
+    return;
+  }
+
+  explanation.replaceChildren();
+  explanation.classList.remove('visible');
+  $$( '.option', card).forEach(option => {
+    option.classList.remove('correct', 'incorrect', 'answer-revealed');
+  });
+}
+
 function handleHint(questionId) {
   const question = state.parts.flatMap(p => p.questions).find(q => q.id === questionId);
   const card = document.getElementById(questionId);
   if (!question || !card) return;
-  state.hints[questionId] = true;
-  const button = $('.hint-btn', card);
-  button.classList.add('active');
-  button.setAttribute('aria-pressed', 'true');
-  const variants = $$('.option-text', card).map(node => node.textContent);
-  showAnswer(question, card, variants, $('.explanation', card));
+
+  const shouldShow = !Boolean(state.hints[questionId]);
+  if (shouldShow) state.hints[questionId] = true;
+  else delete state.hints[questionId];
+
+  setHintUI(question, card, shouldShow);
   saveState();
 }
 
@@ -267,7 +287,15 @@ function checkPart() {
     return;
   }
   let correct = 0;
-  part.questions.forEach(question => { const chosen=state.answers[question.id];if(chosen!==undefined&&chosen.trim().toLocaleLowerCase()===question.correctAnswer.trim().toLocaleLowerCase())correct++;if(chosen!==undefined)state.hints[question.id]=true; });
+  part.questions.forEach(question => {
+    const chosen = state.answers[question.id];
+    if (chosen !== undefined && chosen.trim().toLocaleLowerCase() === question.correctAnswer.trim().toLocaleLowerCase()) correct++;
+    if (chosen !== undefined) {
+      state.hints[question.id] = true;
+      const card = document.getElementById(question.id);
+      if (card) setHintUI(question, card, true);
+    }
+  });
   const percent = Math.round(correct / answered.length * 100);
   els.resultText.textContent = `Правильно: ${correct} из ${answered.length} · ${percent}%`;
   els.result.classList.add('visible');

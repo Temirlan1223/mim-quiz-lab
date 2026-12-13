@@ -8,7 +8,7 @@ Thumbs.db
 
 # Local build archives and temporary patch/test helpers
 mim-quiz*.zip
-fix-quiz-runtime.cjs
-patch-quiz-modes.cjs
+fix-*.cjs
+patch-*.cjs
 test-parser.html
 test-parser.js
