@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="./styles/responsive.css">
   <link rel="stylesheet" href="./styles/premium.css">
   <link rel="stylesheet" href="./styles/intro.css">
+  <link rel="stylesheet" href="./styles/twitch-widget.css">
 </head>
 <body>
   <div class="intro-screen" role="status" aria-label="МИМ Quiz Lab — запуск сайта" aria-live="polite">
@@ -79,6 +80,42 @@
   </div>
   <button class="top-btn" id="topBtn" type="button" aria-label="Наверх"></button>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <aside class="twitch-widget" id="twitchWidget" aria-label="Twitch-плеер">
+    <section class="twitch-panel" id="twitchPanel" aria-label="Трансляция канала STROGO" hidden>
+      <header class="twitch-panel-header">
+        <span class="twitch-live-dot" aria-hidden="true"></span>
+        <div class="twitch-channel-copy">
+          <strong>STROGO · TWITCH</strong>
+          <span>Стрим прямо на странице</span>
+        </div>
+        <a class="twitch-header-link" href="https://www.twitch.tv/strogo" target="_blank" rel="noopener noreferrer">Канал ↗</a>
+        <button class="twitch-minimize" id="twitchMinimize" type="button" aria-label="Свернуть плеер" title="Свернуть">−</button>
+      </header>
+      <div class="twitch-frame-wrap">
+        <iframe
+          id="twitchPlayer"
+          title="Twitch — STROGO"
+          data-src="https://player.twitch.tv/?channel=strogo&amp;parent=temirlan1223.github.io&amp;parent=localhost&amp;autoplay=false&amp;muted=true"
+          width="400"
+          height="300"
+          loading="lazy"
+          allow="autoplay; fullscreen; picture-in-picture"
+          allowfullscreen>
+        </iframe>
+      </div>
+      <footer class="twitch-panel-footer">
+        <span>Плеер Twitch · звук включается в самом плеере</span>
+        <a href="https://www.twitch.tv/strogo" target="_blank" rel="noopener noreferrer">Открыть на Twitch ↗</a>
+      </footer>
+    </section>
+    <button class="twitch-launcher" id="twitchLauncher" type="button" aria-controls="twitchPanel" aria-expanded="false">
+      <span class="twitch-launcher-icon" aria-hidden="true">▶</span>
+      Смотреть STROGO
+    </button>
+  </aside>
+
   <script type="module" src="./scripts/app.js"></script>
+  <script type="module" src="./scripts/twitchWidget.js"></script>
 </body>
 </html>
