@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1020">
+  <meta name="description" content="Интерактивный тренажёр по компьютерному моделированию: 10 частей, подсказки и сохранение прогресса.">
+  <title>МИМ — тренажёр по компьютерному моделированию</title>
+  <link rel="icon" href="./assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles/theme.css">
+  <link rel="stylesheet" href="./styles/main.css">
+  <link rel="stylesheet" href="./styles/responsive.css">
+  <link rel="stylesheet" href="./styles/premium.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">МИМ</div>
+        <div class="brand-copy"><strong>МИМ · QUIZ LAB</strong><small>Тренажёр по компьютерному моделированию</small></div>
+      </div>
+      <button class="icon-btn" id="themeToggle" type="button" aria-label="Переключить тему"></button>
+    </header>
+
+    <section class="hero">
+      <span class="eyebrow">Режим самостоятельной подготовки</span>
+      <h1>Прокачай знания.<br>Закрой все 10 частей.</h1>
+      <p>Выбирай вариант ответа, проверяй себя лампочкой-подсказкой и возвращайся к тесту с того же места. Прогресс сохраняется автоматически.</p>
+      <div class="hero-stats">
+        <div class="stat"><strong id="totalCount">—</strong><span>вопросов в базе</span></div>
+        <div class="stat"><strong>10</strong><span>частей теста</span></div>
+        <div class="stat"><strong>5</strong><span>вариантов ответа</span></div>
+      </div>
+      <div id="bankInfo" class="footer-note" style="text-align:left;margin-top:15px"></div>
+    </section>
+
+    <div class="section-heading"><div><h2>Выбери часть</h2><p>Прогресс ответов отображается на каждой карточке</p></div></div>
+    <nav class="part-selector" id="partSelector" aria-label="Выбор части теста"></nav>
+    <div id="dataNotice" class="data-notice" hidden></div>
+
+    <section class="view-switch" aria-label="Режим прохождения">
+      <div class="view-switch-copy"><strong>Формат прохождения</strong><span>Выбери, как удобнее отвечать</span></div>
+      <div class="view-switch-buttons" role="group" aria-label="Режим отображения вопросов"><button class="view-mode-btn active" id="listModeBtn" type="button" aria-pressed="true">☷ Список</button><button class="view-mode-btn" id="cardModeBtn" type="button" aria-pressed="false">▣ Карточки</button></div>
+    </section>
+    <section class="quiz-toolbar" aria-label="Прогресс теста">
+      <div class="toolbar">
+        <div class="counter-block">
+          <div class="counter-icon">◎</div>
+          <div class="counter-copy"><strong id="questionCounter">Вопрос 1 из 30</strong><small><span id="answeredCount">0</span> из <span id="totalCountToolbar">30</span> ответов выбрано</small></div>
+        </div>
+        <div class="toolbar-actions">
+          <button class="action-btn" id="randomBtn" type="button"><span>⤨</span> Случайный</button>
+          <button class="action-btn" id="resetBtn" type="button"><span>↻</span> Сбросить</button>
+          <button class="action-btn primary" id="checkPartBtn" type="button"><span>✓</span> Проверить часть</button>
+        </div>
+      </div>
+      <div class="progress-row"><div class="progress-track"><div class="progress-fill" id="progressFill"></div></div><span class="progress-text" id="progressText">0% завершено</span></div>
+    </section>
+
+    <div class="result-panel" id="resultPanel" role="status"><strong>Результат части</strong><div id="resultText"></div></div>
+    <main id="questionContainer" class="question-container" aria-live="polite"></main>
+    <nav class="card-navigation" id="cardNavigation" aria-label="Навигация по вопросам" hidden><button class="card-nav-btn" id="prevQuestionBtn" type="button">← Назад</button><div class="card-nav-center"><strong id="cardPosition">1 / 30</strong><span id="cardAnswered">0 отвечено</span></div><button class="card-nav-btn next" id="nextQuestionBtn" type="button">Далее →</button></nav>
+    <div class="loading-state" id="loadingState"><div class="spinner"></div><p>Загружаю вопросы…</p></div>
+    <div class="error-state" id="errorState" hidden><p class="error-message"></p></div>
+    <p class="footer-note">МИМ Quiz Lab · Работает локально и на GitHub Pages · Прогресс хранится в этом браузере</p>
+  </div>
+  <button class="top-btn" id="topBtn" type="button" aria-label="Наверх"></button>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="./scripts/app.js"></script>
+</body>
+</html>
