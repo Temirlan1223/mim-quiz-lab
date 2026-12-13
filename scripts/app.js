@@ -4,8 +4,8 @@ import { launchConfetti, pulseElement } from './effects.js';
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const STORAGE_KEY = 'mim-quiz-state-v2';
+const LANGUAGE_KEY = 'mim-quiz-language';
 const THEME_KEY = 'mim-quiz-theme';
-const parser = new QuestionParser();
 
 const state = {
   parts: [],
@@ -15,7 +15,8 @@ const state = {
   currentQuestion: 1,
   viewMode: 'list',
   observer: null,
-  checkedParts: {}
+  checkedParts: {},
+  language: 'kk'
 };
 
 const els = {
@@ -43,15 +44,233 @@ const els = {
   prevQuestion: $('#prevQuestionBtn'),
   nextQuestion: $('#nextQuestionBtn'),
   cardPosition: $('#cardPosition'),
-  cardAnswered: $('#cardAnswered')
+  cardAnswered: $('#cardAnswered'),
+  languageKk: $('#languageKkBtn'),
+  languageRu: $('#languageRuBtn')
 };
 
+const UI_TEXT = {
+  kk: {
+    pageTitle: 'МИМ — компьютерлік модельдеу тренажері',
+    metaDescription: 'Компьютерлік модельдеу бойынша қазақ және орыс тілдеріндегі 299 сұрақтан тұратын интерактивті тест.',
+    brandSubtitle: 'Компьютерлік модельдеу бойынша тест-тренажер',
+    introSubtitle: 'Компьютерлік модельдеу бойынша тренажер',
+    introKicker: 'ЦИФРЛЫҚ БІЛІМ БЕРУ',
+    introFooter: 'ТЕСТІЛЕУГЕ ДАЙЫНДЫҚ',
+    introAria: 'МИМ Quiz Lab — сайт іске қосылуда',
+    twitchSubtitle: 'Тікелей эфирді осы беттен көр',
+    twitchChannel: 'Арна ↗',
+    twitchFooter: 'Twitch плеері · дыбысты плеердің ішінен қосыңыз',
+    twitchOpen: 'Twitch-те ашу ↗',
+    twitchLaunch: 'STROGO көру',
+    languageLabel: 'Сайт тілі',
+    quizProgressLabel: 'Тест прогресі',
+    modeLabel: 'Өту режимі',
+    viewModeLabel: 'Сұрақтарды көрсету режимі',
+    backTop: 'Жоғарыға',
+    partsAria: 'Тест бөлімін таңдау',
+    cardNavAria: 'Сұрақтар арасында өту',
+    twitchWidgetAria: 'Twitch плеері',
+    twitchPanelAria: 'STROGO арнасының тікелей эфирі',
+    twitchMinimize: 'Плеерді кішірейту',
+    themeLight: 'Жарық тақырыпты қосу',
+    themeDark: 'Қараңғы тақырыпты қосу',
+    eyebrow: 'Өздігінен дайындалу режимі',
+    heroTitle: 'Біліміңді шыңда.<br>10 бөлімді толық орында.',
+    heroDescription: 'Жауап нұсқасын таңда, шам белгісі арқылы өзіңді тексер және тестке кейін сол жерден орал. Нәтижелер автоматты түрде сақталады.',
+    statQuestions: 'Базадағы сұрақтар',
+    statParts: 'Тест бөлімі',
+    statVariants: 'Жауап нұсқалары',
+    choosePart: 'Бөлімді таңда',
+    partDescription: 'Әр бөлімде жауап беру барысы көрсетіледі',
+    viewTitle: 'Өту форматы',
+    viewDescription: 'Жауап беруге ыңғайлы тәсілді таңда',
+    list: 'Тізім',
+    cards: 'Карточкалар',
+    random: 'Кездейсоқ',
+    reset: 'Тазарту',
+    check: 'Бөлімді тексеру',
+    resultTitle: 'Бөлім нәтижесі',
+    loading: 'Сұрақтар жүктелуде…',
+    footer: 'МИМ Quiz Lab · GitHub Pages платформасында жұмыс істейді · Прогресс осы браузерде сақталады',
+    part: 'Бөлім',
+    questions: 'сұрақ',
+    answered: 'жауап берілді',
+    completed: 'аяқталды',
+    question: 'СҰРАҚ',
+    hint: 'Көмек',
+    showHint: 'Дұрыс жауап пен түсіндірмені көрсету',
+    hideHint: 'Дұрыс жауап пен түсіндірмені жасыру',
+    why: 'Неліктен бұл жауап дұрыс?',
+    previous: '← Артқа',
+    next: 'Келесі →',
+    last: 'Соңғы сұрақ',
+    noAnswers: 'Алдымен кемінде бір сұраққа жауап бер.',
+    resetConfirm: 'Осы бөлімдегі жауаптар мен көмектерді тазарту керек пе?',
+    resetDone: 'Осы бөлімнің прогресі тазартылды.',
+    error: 'Сұрақтарды жүктеу мүмкін болмады. TXT файлы сайтпен бір бумада орналасқанын тексер.',
+    missingQuestion: 'Бастапқы файлда {total} сұрақ бар. Соңғы бөлімде {last} сұрақ; жоқ 300-сұрақ қолдан жасалмады.',
+    sourceNote: 'Бастапқы TXT файлында авторлық түсіндірмелер жоқ. Көмек дұрыс жауапты көрсетіп, оның сұрақпен байланысын түсіндіреді.',
+    explanation: '«{answer}» — дұрыс жауап: ол «{question}» сұрағының мазмұнына сәйкес келеді. Бастапқы файлда осы нұсқа дұрыс деп белгіленген. Файлда автордың жеке түсіндірмесі жоқ.',
+    partResult: 'Дұрыс: {correct} / {answered} · {percent}%'
+  },
+  ru: {
+    pageTitle: 'МИМ — тренажёр по компьютерному моделированию',
+    metaDescription: 'Интерактивный тест по компьютерному моделированию: 299 вопросов на русском и казахском языках.',
+    brandSubtitle: 'Тренажёр по компьютерному моделированию',
+    introSubtitle: 'Тренажёр по компьютерному моделированию',
+    introKicker: 'ЦИФРОВОЕ ОБУЧЕНИЕ',
+    introFooter: 'ПОДГОТОВКА К ТЕСТИРОВАНИЮ',
+    introAria: 'МИМ Quiz Lab — запуск сайта',
+    twitchSubtitle: 'Стрим прямо на странице',
+    twitchChannel: 'Канал ↗',
+    twitchFooter: 'Плеер Twitch · звук включается в самом плеере',
+    twitchOpen: 'Открыть на Twitch ↗',
+    twitchLaunch: 'Смотреть STROGO',
+    languageLabel: 'Язык сайта',
+    quizProgressLabel: 'Прогресс теста',
+    modeLabel: 'Режим прохождения',
+    viewModeLabel: 'Режим отображения вопросов',
+    backTop: 'Наверх',
+    partsAria: 'Выбор части теста',
+    cardNavAria: 'Навигация по вопросам',
+    twitchWidgetAria: 'Twitch-плеер',
+    twitchPanelAria: 'Трансляция канала STROGO',
+    twitchMinimize: 'Свернуть плеер',
+    themeLight: 'Включить светлую тему',
+    themeDark: 'Включить тёмную тему',
+    eyebrow: 'Режим самостоятельной подготовки',
+    heroTitle: 'Прокачай знания.<br>Закрой все 10 частей.',
+    heroDescription: 'Выбирай вариант ответа, проверяй себя подсказкой и возвращайся к тесту с того же места. Прогресс сохраняется автоматически.',
+    statQuestions: 'вопросов в базе',
+    statParts: 'частей теста',
+    statVariants: 'вариантов ответа',
+    choosePart: 'Выбери часть',
+    partDescription: 'Прогресс ответов отображается на каждой карточке',
+    viewTitle: 'Формат прохождения',
+    viewDescription: 'Выбери, как удобнее отвечать',
+    list: 'Список',
+    cards: 'Карточки',
+    random: 'Случайный',
+    reset: 'Сбросить',
+    check: 'Проверить часть',
+    resultTitle: 'Результат части',
+    loading: 'Загружаю вопросы…',
+    footer: 'МИМ Quiz Lab · Работает на GitHub Pages · Прогресс хранится в этом браузере',
+    part: 'Часть',
+    questions: 'вопросов',
+    answered: 'отвечено',
+    completed: 'завершено',
+    question: 'ВОПРОС',
+    hint: 'Подсказка',
+    showHint: 'Показать правильный ответ и объяснение',
+    hideHint: 'Скрыть правильный ответ и объяснение',
+    why: 'Почему этот ответ правильный',
+    previous: '← Назад',
+    next: 'Далее →',
+    last: 'Последний вопрос',
+    noAnswers: 'Сначала ответь хотя бы на один вопрос.',
+    resetConfirm: 'Сбросить ответы и подсказки в этой части?',
+    resetDone: 'Прогресс этой части сброшен.',
+    error: 'Не удалось загрузить вопросы. Проверьте, что TXT-файл лежит рядом с index.html.',
+    missingQuestion: 'В исходнике найдено {total} вопросов. В последней части {last}; отсутствующий вопрос №300 не добавлялся.',
+    sourceNote: 'В исходном TXT нет отдельных авторских объяснений. Подсказка показывает правильный ответ и поясняет его связь с формулировкой вопроса.',
+    explanation: '«{answer}» — правильный вариант: он соответствует тому, что спрашивается в формулировке «{question}». В исходном файле этот вариант отмечен как правильный. Отдельного авторского комментария к вопросу в файле нет.',
+    partResult: 'Правильно: {correct} из {answered} · {percent}%'
+  }
+};
+
+function ui(key) { return UI_TEXT[state.language][key] || key; }
+function updateTwitchLauncherLabel() {
+  const launcher = $('#twitchLauncher');
+  if (!launcher) return;
+  const icon = $('.twitch-launcher-icon', launcher);
+  launcher.replaceChildren(icon, document.createTextNode(UI_TEXT[state.language].twitchLaunch));
+}
+function fill(template, values) {
+  return template.replace(/\{(\w+)\}/g, (_, key) => String(values[key] ?? ''));
+}
+function languageStorageKey() { return `${STORAGE_KEY}-${state.language}`; }
+
+function updateStaticLanguage() {
+  const t = UI_TEXT[state.language];
+  document.documentElement.lang = state.language === 'kk' ? 'kk' : 'ru';
+  document.title = t.pageTitle;
+  $('meta[name="description"]').setAttribute('content', t.metaDescription);
+  $('.brand-copy small').textContent = t.brandSubtitle;
+  $('.hero .eyebrow').textContent = t.eyebrow;
+  $('.hero h1').innerHTML = t.heroTitle;
+  $('.hero p').textContent = t.heroDescription;
+  const stats = $$('.hero-stats .stat span');
+  if (stats[0]) stats[0].textContent = t.statQuestions;
+  if (stats[1]) stats[1].textContent = t.statParts;
+  if (stats[2]) stats[2].textContent = t.statVariants;
+  $('.section-heading h2').textContent = t.choosePart;
+  $('.section-heading p').textContent = t.partDescription;
+  $('.view-switch-copy strong').textContent = t.viewTitle;
+  $('.view-switch-copy span').textContent = t.viewDescription;
+  els.listMode.innerHTML = '☷ ' + t.list;
+  els.cardMode.innerHTML = '▣ ' + t.cards;
+  $('#randomBtn').innerHTML = '<span>⤨</span> ' + t.random;
+  els.reset.innerHTML = '<span>↻</span> ' + t.reset;
+  els.check.innerHTML = '<span>✓</span> ' + t.check;
+  els.result.querySelector('strong').textContent = t.resultTitle;
+  els.loading.querySelector('p').textContent = t.loading;
+  $('.app-shell > .footer-note').textContent = t.footer;
+  $('.intro-subtitle').textContent = t.introSubtitle;
+  $('.intro-kicker').textContent = t.introKicker;
+  $('.intro-footer span:first-child').textContent = t.introFooter;
+  $('.intro-screen').setAttribute('aria-label', t.introAria);
+  $('.language-switch').setAttribute('aria-label', t.languageLabel);
+  els.top.setAttribute('aria-label', t.backTop);
+  els.partNav.setAttribute('aria-label', t.partsAria);
+  els.cardNavigation.setAttribute('aria-label', t.cardNavAria);
+  $('#twitchWidget').setAttribute('aria-label', t.twitchWidgetAria);
+  $('#twitchPanel').setAttribute('aria-label', t.twitchPanelAria);
+  $('#twitchMinimize').setAttribute('aria-label', t.twitchMinimize);
+  $('#twitchMinimize').title = t.twitchMinimize;
+  $('.quiz-toolbar').setAttribute('aria-label', t.quizProgressLabel);
+  $('.view-switch').setAttribute('aria-label', t.modeLabel);
+  $('.view-switch-buttons').setAttribute('aria-label', t.viewModeLabel);
+  $('.twitch-channel-copy span').textContent = t.twitchSubtitle;
+  $('.twitch-header-link').textContent = t.twitchChannel;
+  $('.twitch-panel-footer span').textContent = t.twitchFooter;
+  $('.twitch-panel-footer a').textContent = t.twitchOpen;
+  updateTwitchLauncherLabel();
+  els.prevQuestion.textContent = t.previous;
+  els.nextQuestion.textContent = t.next;
+  els.languageKk.classList.toggle('active', state.language === 'kk');
+  els.languageRu.classList.toggle('active', state.language === 'ru');
+  els.languageKk.setAttribute('aria-pressed', String(state.language === 'kk'));
+  els.languageRu.setAttribute('aria-pressed', String(state.language === 'ru'));
+  els.theme.setAttribute('aria-label', document.documentElement.dataset.theme === 'dark' ? t.themeLight : t.themeDark);
+  els.listMode.classList.toggle('active', state.viewMode === 'list');
+  els.cardMode.classList.toggle('active', state.viewMode === 'cards');
+  els.listMode.setAttribute('aria-pressed', String(state.viewMode === 'list'));
+  els.cardMode.setAttribute('aria-pressed', String(state.viewMode === 'cards'));
+}
+
 function loadSavedState() {
+  state.answers = {};
+  state.hints = {};
+  state.checkedParts = {};
+  state.currentPart = 1;
+  state.currentQuestion = 1;
+  state.viewMode = 'list';
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    let savedRaw = localStorage.getItem(languageStorageKey());
+    if (!savedRaw && state.language === 'kk') {
+      // Migrate progress from the original single-language release into the Kazakh profile.
+      savedRaw = localStorage.getItem(STORAGE_KEY);
+      if (savedRaw) localStorage.setItem(languageStorageKey(), savedRaw);
+    }
+    const saved = JSON.parse(savedRaw || '{}');
     state.answers = saved.answers && typeof saved.answers === 'object' ? saved.answers : {};
     state.hints = saved.hints && typeof saved.hints === 'object' ? saved.hints : {};
     state.checkedParts = saved.checkedParts && typeof saved.checkedParts === 'object' ? saved.checkedParts : {};
+    state.currentPart = Number.isInteger(saved.currentPart) ? saved.currentPart : 1;
+    state.currentQuestion = Number.isInteger(saved.currentQuestion) ? saved.currentQuestion : 1;
+    state.viewMode = saved.viewMode === 'cards' ? 'cards' : 'list';
   } catch {
     state.answers = {};
     state.hints = {};
@@ -61,10 +280,13 @@ function loadSavedState() {
 
 function saveState() {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+    localStorage.setItem(languageStorageKey(), JSON.stringify({
       answers: state.answers,
       hints: state.hints,
-      checkedParts: state.checkedParts
+      checkedParts: state.checkedParts,
+      currentPart: state.currentPart,
+      currentQuestion: state.currentQuestion,
+      viewMode: state.viewMode
     }));
   } catch { /* Storage can be unavailable in private browsing. */ }
 }
@@ -72,7 +294,7 @@ function saveState() {
 function setTheme(theme) {
   document.documentElement.dataset.theme = theme;
   try { localStorage.setItem(THEME_KEY, theme); } catch {}
-  els.theme.setAttribute('aria-label', theme === 'dark' ? 'Включить светлую тему' : 'Включить тёмную тему');
+  els.theme.setAttribute('aria-label', theme === 'dark' ? ui('themeLight') : ui('themeDark'));
   els.theme.innerHTML = theme === 'dark' ? icon('sun') : icon('moon');
 }
 
@@ -112,7 +334,7 @@ function renderParts() {
     button.className = 'part-btn';
     button.type = 'button';
     button.dataset.part = part.partNumber;
-    button.innerHTML = `<span class="part-label">Часть ${part.partNumber}</span><span class="part-meta">${part.questions.length} вопросов</span>`;
+    button.innerHTML = `<span class="part-label">${ui('part')} ${part.partNumber}</span><span class="part-meta">${part.questions.length} ${ui('questions')}</span>`;
     if (part.partNumber === state.currentPart) button.classList.add('active');
     els.partNav.append(button);
   });
@@ -124,7 +346,7 @@ function updatePartButtons() {
     const partNumber = Number(button.dataset.part);
     const part = state.parts[partNumber - 1];
     const done = part.questions.filter(q => state.answers[q.id] !== undefined).length;
-    $('.part-meta', button).textContent = `${done}/${part.questions.length} отвечено`;
+    $('.part-meta', button).textContent = `${done}/${part.questions.length} ${ui('answered')}`;
     button.classList.toggle('active', partNumber === state.currentPart);
     button.classList.toggle('complete', done === part.questions.length && done > 0);
   });
@@ -141,16 +363,16 @@ function createQuestionCard(question) {
 
   const number = document.createElement('span');
   number.className = 'question-number';
-  number.textContent = `ВОПРОС ${String(question.questionNumber).padStart(2, '0')}`;
+  number.textContent = `${ui('question')} ${String(question.questionNumber).padStart(2, '0')}`;
 
   const hint = document.createElement('button');
   hint.className = 'hint-btn';
   hint.type = 'button';
   hint.dataset.questionId = question.id;
   const hintVisible = Boolean(state.hints[question.id]);
-  hint.setAttribute('aria-label', hintVisible ? 'Скрыть правильный ответ и объяснение' : 'Показать правильный ответ и объяснение');
+  hint.setAttribute('aria-label', hintVisible ? ui('hideHint') : ui('showHint'));
   hint.setAttribute('aria-pressed', String(hintVisible));
-  hint.innerHTML = `${icon('bulb')}<span>Подсказка</span>`;
+  hint.innerHTML = `${icon('bulb')}<span>${ui('hint')}</span>`;
   if (hintVisible) hint.classList.add('active');
 
   header.append(number, hint);
@@ -201,7 +423,7 @@ function createQuestionCard(question) {
 function explanationFor(question) {
   const q = question.text.replace(/[?？]+$/, '').trim();
   const a = question.correctAnswer.trim();
-  return `«${a}» — правильный вариант: он соответствует тому, что спрашивается в формулировке «${q}». В исходном файле этот вариант отмечен как правильный. Отдельного авторского комментария к вопросу в файле нет.`;
+  return fill(ui('explanation'), { answer: a, question: q });
 }
 
 function showAnswer(question, card, variants, explanation) {
@@ -214,7 +436,7 @@ function showAnswer(question, card, variants, explanation) {
   });
   explanation.replaceChildren();
   const heading = document.createElement('strong');
-  heading.textContent = 'Почему этот ответ правильный';
+  heading.textContent = ui('why');
   const reason = document.createElement('p');
   reason.textContent = explanationFor(question);
   explanation.append(heading, reason);
@@ -222,10 +444,56 @@ function showAnswer(question, card, variants, explanation) {
 }
 
 function renderQuestions() {
- if(state.observer)state.observer.disconnect();const part=state.parts[state.currentPart-1],fragment=document.createDocumentFragment();const questions=state.viewMode==='cards'?[part.questions[state.currentQuestion-1]]:part.questions;questions.filter(Boolean).forEach(question=>{const card=createQuestionCard(question);card.style.setProperty('--card-index',question.questionNumber-1);fragment.append(card);});els.questions.replaceChildren(fragment);els.questions.classList.remove('part-enter');requestAnimationFrame(()=>els.questions.classList.add('part-enter'));els.questions.classList.toggle('card-view',state.viewMode==='cards');els.questions.classList.remove('is-empty');els.counter.textContent=`Вопрос ${state.currentQuestion} из ${part.questions.length}`;els.cardNavigation.hidden=state.viewMode!=='cards';updateCardNavigation();if(state.viewMode==='list'&&'IntersectionObserver'in window){state.observer=new IntersectionObserver(entries=>{const v=entries.filter(x=>x.isIntersecting).sort((x,y)=>y.intersectionRatio-x.intersectionRatio)[0];if(v){state.currentQuestion=Number(v.target.dataset.questionNumber);els.counter.textContent=`Вопрос ${state.currentQuestion} из ${part.questions.length}`;}},{root:null,rootMargin:'-15% 0px -65% 0px',threshold:[0,.2,.5]});$$('.question-card',els.questions).forEach(c=>state.observer.observe(c));}els.result.classList.remove('visible');updateProgress();
+  if (!state.parts.length) return;
+  if (state.observer) state.observer.disconnect();
+
+  const part = state.parts[state.currentPart - 1];
+  const fragment = document.createDocumentFragment();
+  const questions = state.viewMode === 'cards'
+    ? [part.questions[state.currentQuestion - 1]]
+    : part.questions;
+
+  questions.filter(Boolean).forEach(question => {
+    const card = createQuestionCard(question);
+    card.style.setProperty('--card-index', question.questionNumber - 1);
+    fragment.append(card);
+  });
+
+  els.questions.replaceChildren(fragment);
+  els.questions.classList.remove('part-enter');
+  requestAnimationFrame(() => els.questions.classList.add('part-enter'));
+  els.questions.classList.toggle('card-view', state.viewMode === 'cards');
+  els.questions.classList.remove('is-empty');
+  els.counter.textContent = ui('question') + ' ' + state.currentQuestion + ' / ' + part.questions.length;
+  els.cardNavigation.hidden = state.viewMode !== 'cards';
+  updateCardNavigation();
+
+  if (state.viewMode === 'list' && 'IntersectionObserver' in window) {
+    state.observer = new IntersectionObserver(entries => {
+      const visible = entries
+        .filter(entry => entry.isIntersecting)
+        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+      if (!visible) return;
+      const nextQuestion = Number(visible.target.dataset.questionNumber);
+      if (nextQuestion !== state.currentQuestion) {
+        state.currentQuestion = nextQuestion;
+        els.counter.textContent = ui('question') + ' ' + state.currentQuestion + ' / ' + part.questions.length;
+        saveState();
+      }
+    }, {
+      root: null,
+      rootMargin: '-15% 0px -65% 0px',
+      threshold: [0, .2, .5]
+    });
+    $$('.question-card', els.questions).forEach(card => state.observer.observe(card));
+  }
+
+  els.result.classList.remove('visible');
+  updateProgress();
 }
-function updateCardNavigation(){const p=state.parts[state.currentPart-1];if(!p||state.viewMode!=='cards')return;const total=p.questions.length,done=p.questions.filter(q=>state.answers[q.id]!==undefined).length;els.cardPosition.textContent=`${state.currentQuestion} / ${total}`;els.cardAnswered.textContent=`${done} отвечено`;els.prevQuestion.disabled=state.currentQuestion<=1;els.nextQuestion.disabled=state.currentQuestion>=total;els.nextQuestion.textContent=state.currentQuestion>=total?'Последний вопрос':'Далее →';}
-function goToQuestion(n){const total=state.parts[state.currentPart-1].questions.length;state.currentQuestion=Math.max(1,Math.min(total,n));renderQuestions();}
+
+function updateCardNavigation(){const p=state.parts[state.currentPart-1];if(!p||state.viewMode!=='cards')return;const total=p.questions.length,done=p.questions.filter(q=>state.answers[q.id]!==undefined).length;els.cardPosition.textContent=`${state.currentQuestion} / ${total}`;els.cardAnswered.textContent=`${done} ${ui('answered')}`;els.prevQuestion.disabled=state.currentQuestion<=1;els.nextQuestion.disabled=state.currentQuestion>=total;els.nextQuestion.textContent=state.currentQuestion>=total?ui('last'):ui('next');}
+function goToQuestion(n){const total=state.parts[state.currentPart-1].questions.length;state.currentQuestion=Math.max(1,Math.min(total,n));renderQuestions();saveState();}
 
 function updateProgress() {
   const part = state.parts[state.currentPart - 1];
@@ -234,16 +502,18 @@ function updateProgress() {
   els.answered.textContent = answered;
   els.partTotal.textContent = total;
   els.progress.style.width = `${total ? answered / total * 100 : 0}%`;
-  els.progressText.textContent = `${Math.round(total ? answered / total * 100 : 0)}% завершено`;
+  els.progressText.textContent = `${Math.round(total ? answered / total * 100 : 0)}% ${ui('completed')}`;
   updatePartButtons();
 }
 
-function setViewMode(mode){if(!['list','cards'].includes(mode)||state.viewMode===mode)return;if(state.observer)state.observer.disconnect();state.viewMode=mode;els.listMode.classList.toggle('active',mode==='list');els.cardMode.classList.toggle('active',mode==='cards');els.listMode.setAttribute('aria-pressed',String(mode==='list'));els.cardMode.setAttribute('aria-pressed',String(mode==='cards'));renderQuestions();}
+function setViewMode(mode){if(!['list','cards'].includes(mode)||state.viewMode===mode)return;if(state.observer)state.observer.disconnect();state.viewMode=mode;els.listMode.classList.toggle('active',mode==='list');els.cardMode.classList.toggle('active',mode==='cards');els.listMode.setAttribute('aria-pressed',String(mode==='list'));els.cardMode.setAttribute('aria-pressed',String(mode==='cards'));renderQuestions();saveState();}
 function selectPart(number) {
   if (!Number.isInteger(number) || number < 1 || number > 10) return;
   state.currentPart = number;
+  state.currentQuestion = 1;
   renderParts();
   renderQuestions();
+  saveState();
 }
 
 function setHintUI(question, card, visible) {
@@ -251,7 +521,7 @@ function setHintUI(question, card, visible) {
   const explanation = $('.explanation', card);
   button.classList.toggle('active', visible);
   button.setAttribute('aria-pressed', String(visible));
-  button.setAttribute('aria-label', visible ? 'Скрыть правильный ответ и объяснение' : 'Показать правильный ответ и объяснение');
+  button.setAttribute('aria-label', visible ? ui('hideHint') : ui('showHint'));
 
   if (visible) {
     const variants = $$( '.option-text', card).map(node => node.textContent);
@@ -283,7 +553,7 @@ function checkPart() {
   const part = state.parts[state.currentPart - 1];
   const answered = part.questions.filter(q => state.answers[q.id] !== undefined);
   if (!answered.length) {
-    showToast('Сначала ответь хотя бы на один вопрос.');
+    showToast(ui('noAnswers'));
     return;
   }
   let correct = 0;
@@ -297,7 +567,7 @@ function checkPart() {
     }
   });
   const percent = Math.round(correct / answered.length * 100);
-  els.resultText.textContent = `Правильно: ${correct} из ${answered.length} · ${percent}%`;
+  els.resultText.textContent = fill(ui('partResult'), { correct, answered: answered.length, percent });
   els.result.classList.add('visible');
   pulseElement(els.result);
   if (percent >= 70) launchConfetti();
@@ -307,7 +577,7 @@ function checkPart() {
 
 function resetPart() {
   const part = state.parts[state.currentPart - 1];
-  if (!window.confirm(`Сбросить ответы и подсказки в части ${state.currentPart}?`)) return;
+  if (!window.confirm(ui('resetConfirm'))) return;
   part.questions.forEach(q => {
     delete state.answers[q.id];
     delete state.hints[q.id];
@@ -315,7 +585,7 @@ function resetPart() {
   delete state.checkedParts[state.currentPart];
   saveState();
   renderQuestions();
-  showToast('Прогресс этой части сброшен.');
+  showToast(ui('resetDone'));
 }
 
 let toastTimer;
@@ -357,6 +627,8 @@ function bindEvents() {
     const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
     setTheme(next);
   });
+  els.languageKk.addEventListener('click', () => changeLanguage('kk'));
+  els.languageRu.addEventListener('click', () => changeLanguage('ru'));
   els.listMode.addEventListener('click',()=>setViewMode('list'));
   els.cardMode.addEventListener('click',()=>setViewMode('cards'));
   els.prevQuestion.addEventListener('click',()=>goToQuestion(state.currentQuestion-1));
@@ -371,34 +643,69 @@ function bindEvents() {
     if (state.viewMode === 'cards') goToQuestion(target);
     else {
       state.currentQuestion = target;
+      saveState();
       document.getElementById(part.questions[target - 1].id)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
   });
   els.top.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
 }
 
+async function loadQuestionBank(language) {
+  const loadToken = ++languageLoadToken;
+  state.language = language;
+  loadSavedState();
+  updateStaticLanguage();
+  els.loading.hidden = false;
+  els.error.hidden = true;
+  els.questions.replaceChildren();
+  els.partNav.replaceChildren();
+  els.result.classList.remove('visible');
+  try {
+    const file = language === 'kk' ? './МИМ%20question1-300%2B%2B.txt' : './questions-ru.txt';
+    const data = await new QuestionParser().initialize(file);
+    if (loadToken !== languageLoadToken) return;
+    state.parts = data.parts;
+    state.currentPart = Math.max(1, Math.min(10, state.currentPart));
+    const selectedPart = state.parts[state.currentPart - 1];
+    state.currentQuestion = Math.max(1, Math.min(selectedPart.questions.length, state.currentQuestion));
+    els.loading.hidden = true;
+    els.total.textContent = data.totalQuestions;
+    $('#bankInfo').textContent = language === 'kk' ? `${data.totalQuestions} сұрақ · 10 бөлім` : `${data.totalQuestions} вопросов · 10 частей`;
+    if (data.validation.errors.length) {
+      $('#dataNotice').textContent = fill(ui('missingQuestion'), { total: data.totalQuestions, last: data.parts[9].questions.length });
+      $('#dataNotice').hidden = false;
+    } else {
+      $('#dataNotice').hidden = true;
+    }
+    updateStaticLanguage();
+    renderParts();
+    renderQuestions();
+    saveState();
+  } catch (error) {
+    if (loadToken !== languageLoadToken) return;
+    els.loading.hidden = true;
+    els.error.hidden = false;
+    els.errorText.textContent = ui('error');
+    console.error('Question bank loading failed:', error);
+  }
+}
+
+let languageLoadToken = 0;
+async function changeLanguage(language) {
+  if (!['kk', 'ru'].includes(language) || language === state.language) return;
+  saveState();
+  try { localStorage.setItem(LANGUAGE_KEY, language); } catch {}
+  await loadQuestionBank(language);
+}
+
 async function init() {
+  try { state.language = localStorage.getItem(LANGUAGE_KEY) === 'ru' ? 'ru' : 'kk'; } catch { state.language = 'kk'; }
   loadSavedState();
   els.top.innerHTML = icon('arrow');
   initTheme();
   bindEvents();
-  try {
-    const data = await parser.initialize('./МИМ%20question1-300%2B%2B.txt');
-    state.parts = data.parts;
-    els.loading.hidden = true;
-    els.total.textContent = data.totalQuestions;
-    $('#bankInfo').textContent = `${data.totalQuestions} вопросов · 10 частей`;
-    if (data.validation.errors.length) {
-      $('#dataNotice').textContent = `В исходнике найдено ${data.totalQuestions} вопросов. Последняя часть содержит ${data.parts[9].questions.length}; отсутствующий вопрос не добавлялся.`;
-      $('#dataNotice').hidden = false;
-    }
-    renderParts();
-    renderQuestions();
-  } catch (error) {
-    els.loading.hidden = true;
-    els.error.hidden = false;
-    els.errorText.textContent = error.message || 'Не удалось загрузить вопросы. Проверьте, что TXT-файл лежит рядом с index.html.';
-  }
+  updateStaticLanguage();
+  await loadQuestionBank(state.language);
 }
 
 document.addEventListener('DOMContentLoaded', init);

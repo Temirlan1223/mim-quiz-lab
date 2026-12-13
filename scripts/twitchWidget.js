@@ -91,7 +91,8 @@ if (widget) {
 
   const startDrag = (event, handle, mode) => {
     if (event.button !== undefined && event.button !== 0) return;
-    if (event.target.closest('a, button')) return;
+    const interactive = event.target.closest('a, button');
+    if (interactive && !(mode === 'launcher' && interactive === launcher)) return;
 
     const surface = mode === 'panel' ? panel : launcher;
     const rect = surface.getBoundingClientRect();
