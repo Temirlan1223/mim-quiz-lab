@@ -7,6 +7,16 @@ if (widget) {
   const minimize = document.getElementById('twitchMinimize');
   const player = document.getElementById('twitchPlayer');
   const POSITION_KEY = 'mim-quiz-twitch-position-v1';
+  const mobileLayout = window.matchMedia('(max-width: 760px)');
+  const handleViewportMode = event => {
+    if (!event.matches) return;
+    if (player.hasAttribute('src')) player.removeAttribute('src');
+    panel.hidden = true;
+    launcher.hidden = false;
+    launcher.setAttribute('aria-expanded', 'false');
+  };
+  mobileLayout.addEventListener?.('change', handleViewportMode);
+  if (mobileLayout.matches) handleViewportMode(mobileLayout);
 
   let suppressLauncherClick = false;
   let dragState = null;

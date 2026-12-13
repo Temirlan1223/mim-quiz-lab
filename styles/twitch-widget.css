@@ -171,3 +171,8 @@
   user-select: none;
   -webkit-user-select: none;
 }
+
+/* Twitch is intentionally omitted on mobile layouts. */
+@media (max-width: 760px) {
+  .twitch-widget { display: none !important; }
+}
