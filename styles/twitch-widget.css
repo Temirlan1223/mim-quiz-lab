@@ -140,3 +140,34 @@
 @media (prefers-reduced-motion: reduce) {
   .twitch-panel, .twitch-launcher, .twitch-minimize { animation: none !important; transition: none !important; }
 }
+
+/* Drag-and-drop positioning */
+.twitch-widget.is-positioned {
+  right: auto !important;
+  bottom: auto !important;
+}
+.twitch-widget.is-positioned .twitch-panel,
+.twitch-widget.is-positioned .twitch-launcher {
+  top: 0;
+  left: 0;
+  right: auto;
+  bottom: auto;
+}
+.twitch-widget.is-positioned .twitch-panel {
+  transform-origin: top left;
+}
+.twitch-panel-header {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.twitch-panel-header.is-dragging,
+.twitch-launcher.is-dragging {
+  cursor: grabbing;
+}
+.twitch-launcher {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
